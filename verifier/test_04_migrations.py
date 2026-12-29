@@ -1,4 +1,6 @@
 """Reversible enum data migration checks (5 cases)."""
+import os
+import re
 from pathlib import Path
 
 from support import (
@@ -13,6 +15,16 @@ from support import (
 )
 
 EXPECTED = {"active": 215, "canceled": 60, "legacy_done": 25}
+RUN_PREFIX = re.sub(
+    r"[^0-9A-Za-z_]",
+    "_",
+    os.environ.get("ROOMBOOK_VERIFY_DB") or os.environ.get("ROOMBOOK_DB_NAME") or "roombook_verify",
+)
+
+
+def _migration_db(suffix):
+    """Per-run database name so parallel verifier runs never collide."""
+    return ("%s_%s" % (RUN_PREFIX, suffix))[:60]
 
 
 def _migrate(name, version):
@@ -22,7 +34,7 @@ def _migrate(name, version):
 
 
 def test_m01_forward_maps_legacy_done_to_done_with_same_counts():
-    name = "roombook_ver_m01"
+    name = _migration_db("m01")
     original, counts = prepare_db_at_0001(name)
     assert len(original) == 300
     assert counts == EXPECTED, counts
@@ -46,7 +58,7 @@ def test_m01_forward_maps_legacy_done_to_done_with_same_counts():
 
 
 def test_m02_reverse_restores_every_row():
-    name = "roombook_ver_m02"
+    name = _migration_db("m02")
     original, _ = prepare_db_at_0001(name)
     _migrate(name, "0002")
     assert status_counts(name).get("done") == 25
@@ -59,7 +71,7 @@ def test_m02_reverse_restores_every_row():
 
 
 def test_m03_forward_reverse_forward_is_stable():
-    name = "roombook_ver_m03"
+    name = _migration_db("m03")
     original, _ = prepare_db_at_0001(name)
     _migrate(name, "0002")
     first_forward = snapshot(name)
@@ -83,7 +95,7 @@ def test_m03_forward_reverse_forward_is_stable():
 def test_m04_migration_file_exists_and_no_pending_changes():
     migration = BASE_DIR / "booking" / "migrations" / "0002_status_enum.py"
     assert migration.exists(), "booking/migrations/0002_status_enum.py is missing"
-    name = "roombook_ver_m04"
+    name = _migration_db("m04")
     drop_create_db(name)
     proc = manage(name, "migrate", "--noinput")
     assert proc.returncode == 0, proc.stdout + proc.stderr
@@ -93,7 +105,7 @@ def test_m04_migration_file_exists_and_no_pending_changes():
 
 
 def test_m05_migrations_run_on_empty_database():
-    name = "roombook_ver_m05"
+    name = _migration_db("m05")
     drop_create_db(name)
     proc = manage(name, "migrate", "--noinput")
     assert proc.returncode == 0, proc.stdout + proc.stderr

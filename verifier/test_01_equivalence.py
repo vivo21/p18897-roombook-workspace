@@ -1,4 +1,5 @@
 """Behaviour equivalence with the legacy request contract (12 cases)."""
+import json
 import re
 from datetime import datetime
 
@@ -203,7 +204,42 @@ def test_e09_invalid_duration_returns_422():
     )
     assert short.status_code == 422
     assert long.status_code == 422
-    assert db_one("SELECT COUNT(*) FROM booking_booking WHERE title = %s", ("验收-时长测试",))[0] == 0
+    too_long_title = client.post(
+        "/bookings/create",
+        {
+            "title": "验收-时长测试" + "长" * 120,
+            "room": "1",
+            "employee": "1",
+            "start_at": "2027-02-03T12:00",
+            "end_at": "2027-02-03T13:00",
+        },
+    )
+    unknown_room = client.post(
+        "/bookings/create",
+        {
+            "title": "验收-时长测试",
+            "room": "9999",
+            "employee": "1",
+            "start_at": "2027-02-03T12:00",
+            "end_at": "2027-02-03T13:00",
+        },
+    )
+    reversed_time = client.post(
+        "/bookings/create",
+        {
+            "title": "验收-时长测试",
+            "room": "1",
+            "employee": "1",
+            "start_at": "2027-02-03T13:00",
+            "end_at": "2027-02-03T12:00",
+        },
+    )
+    assert too_long_title.status_code == 422
+    assert unknown_room.status_code == 422
+    assert reversed_time.status_code == 422
+    assert db_one(
+        "SELECT COUNT(*) FROM booking_booking WHERE title LIKE %s", ("验收-时长测试%",)
+    )[0] == 0
 
 
 def test_e10_reports_month_page_structure():
@@ -216,12 +252,29 @@ def test_e10_reports_month_page_structure():
     assert len(attrs(html, "data-total-minutes")) == 1
     assert len(attrs(html, "data-occupancy")) == 2
     assert all(re.fullmatch(r"\d+(\.\d+)?", value) for value in attrs(html, "data-occupancy"))
+    assert attrs(html, "data-total-rooms") == ["18"]
+    assert _client().get("/reports", {"month": "2026-13"}).status_code == 422
+
+    available = _client().get(
+        "/api/rooms/availability",
+        {"room_id": "1", "start": "2027-02-05T10:00", "end": "2027-02-05T11:00"},
+    )
+    assert available.status_code == 200
+    payload = json.loads(available.content.decode("utf-8"))
+    assert payload["room_id"] == 1 and payload["available"] is True
+    missing = _client().get("/api/rooms/availability", {"room_id": "1"})
+    assert missing.status_code == 422
 
 
 def test_e11_unknown_booking_returns_404():
     client = _client()
     assert client.get("/bookings/999999").status_code == 404
     assert client.post("/bookings/999999/cancel").status_code == 404
+    assert client.get("/bookings/create").status_code == 405
+    canceled_id = db_one(
+        "SELECT id FROM booking_booking WHERE status = 'canceled' ORDER BY id LIMIT 1"
+    )[0]
+    assert client.post("/bookings/%d/cancel" % canceled_id).status_code == 409
 
 
 def test_e12_canceled_filter_and_missing_title():

@@ -7,6 +7,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 BOOKING = BASE_DIR / "booking"
 RAW_SQL_PATTERN = re.compile(
     r"cursor\.execute|cursor\.executemany|\.raw\(|RawSQL|\.extra\(|connection\.cursor"
+    r"|from django\.db import connection|django\.db\.connection|psycopg\.connect"
 )
 BARE_STATUS_PATTERNS = [
     r"\.status\s*==\s*[\"']",
@@ -23,7 +24,13 @@ def _service_files():
 
 
 def _code_files():
-    return [BOOKING / "views.py"] + _service_files()
+    files = []
+    for path in sorted(BOOKING.rglob("*.py")):
+        rel = path.relative_to(BOOKING)
+        if "migrations" in rel.parts or "__pycache__" in rel.parts:
+            continue
+        files.append(path)
+    return files
 
 
 def test_s01_views_and_services_contain_no_raw_sql():
