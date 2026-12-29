@@ -1,0 +1,22 @@
+{% extends "booking/base.html" %}
+{% block title %}会议室{% endblock %}
+{% block content %}
+<h1>会议室</h1>
+<p data-room-total="{{ rooms|length }}">共 {{ rooms|length }} 间会议室</p>
+<table>
+  <thead>
+    <tr><th>编号</th><th>名称</th><th>楼层</th><th>容量</th><th>设备</th></tr>
+  </thead>
+  <tbody>
+    {% for r in rooms %}
+    <tr data-room-code="{{ r.code }}" data-floor-code="{{ r.floor_code }}" data-floor-id="{{ r.floor_id }}" data-capacity="{{ r.capacity }}">
+      <td>{{ r.code }}</td>
+      <td>{{ r.name }}</td>
+      <td>{{ r.floor_name }}</td>
+      <td>{{ r.capacity }}</td>
+      <td>{{ r.equipment }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

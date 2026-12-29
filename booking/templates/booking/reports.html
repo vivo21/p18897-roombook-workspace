@@ -1,0 +1,22 @@
+{% extends "booking/base.html" %}
+{% block title %}月度统计{% endblock %}
+{% block content %}
+<h1>月度统计</h1>
+<div data-report-month="{{ month }}" data-total-rooms="{{ totals.rooms }}" data-total-bookings="{{ totals.bookings }}" data-total-minutes="{{ totals.minutes }}" data-total-occupancy="{{ totals.occupancy }}">月份：{{ month }}</div>
+<table>
+  <thead>
+    <tr><th>楼层</th><th>会议室数</th><th>预约数</th><th>占用分钟</th><th>占用率</th></tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr data-floor-code="{{ row.floor_code }}" data-rooms="{{ row.rooms }}" data-bookings="{{ row.bookings }}" data-minutes="{{ row.minutes }}" data-occupancy="{{ row.occupancy }}">
+      <td>{{ row.floor_name }}</td>
+      <td>{{ row.rooms }}</td>
+      <td>{{ row.bookings }}</td>
+      <td>{{ row.minutes }}</td>
+      <td>{{ row.occupancy }}%</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

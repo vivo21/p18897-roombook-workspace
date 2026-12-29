@@ -1,0 +1,15 @@
+{% extends "booking/base.html" %}
+{% block title %}预约详情{% endblock %}
+{% block content %}
+<h1 data-booking-id="{{ b.id }}" data-status="{{ b.status }}" data-status-label="{{ b.status_label }}">{{ b.title }}</h1>
+<p>会议室：<span data-room-code="{{ b.room_code }}" data-room-name="{{ b.room_name }}">{{ b.room_code }} {{ b.room_name }}</span></p>
+<p>预约人：<span data-employee-no="{{ b.employee_no }}" data-employee-name="{{ b.employee_name }}">{{ b.employee_no }} {{ b.employee_name }}</span></p>
+<p>开始：<span data-start="{{ b.start_display }}">{{ b.start_display }}</span></p>
+<p>结束：<span data-end="{{ b.end_display }}">{{ b.end_display }}</span></p>
+<p>状态：<span data-status-text="{{ b.status_label }}">{{ b.status_label }}</span></p>
+{% if b.status == 'active' %}
+<form method="post" action="/bookings/{{ b.id }}/cancel">
+  <button type="submit">取消预约</button>
+</form>
+{% endif %}
+{% endblock %}
