@@ -128,6 +128,13 @@ def test_q05_floor_summary_equals_active_only_database_aggregate():
                 code, rows[code]["minutes"], minutes
             )
         )
+        rooms = rows[code]["rooms"]
+        expected_occupancy = round(minutes / float(rooms * 31 * 12 * 60) * 100.0, 1) if rooms else 0.0
+        assert rows[code]["occupancy"] == expected_occupancy, (
+            "floor %s occupancy reported %s, formula value %s" % (
+                code, rows[code]["occupancy"], expected_occupancy
+            )
+        )
     total_bookings = int(attrs(html, "data-total-bookings")[0])
     total_minutes = int(attrs(html, "data-total-minutes")[0])
     assert total_bookings == sum(value[0] for value in expected.values())

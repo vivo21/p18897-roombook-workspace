@@ -131,6 +131,29 @@ def test_e06_create_valid_booking_redirects_to_detail():
         assert "进行中" in detail.content.decode("utf-8")
     finally:
         _cleanup("验收-创建测试")
+    _cleanup("验收-边界测试")
+    try:
+        for start_at, end_at in (
+            ("2027-02-06T10:00", "2027-02-06T10:30"),
+            ("2027-02-07T10:00", "2027-02-07T14:00"),
+        ):
+            boundary = _client().post(
+                "/bookings/create",
+                {
+                    "title": "验收-边界测试",
+                    "room": "1",
+                    "employee": "1",
+                    "start_at": start_at,
+                    "end_at": end_at,
+                },
+            )
+            assert boundary.status_code == 302
+        assert db_one(
+            "SELECT COUNT(*) FROM booking_booking WHERE title LIKE %s",
+            ("验收-边界测试%",),
+        )[0] == 2
+    finally:
+        _cleanup("验收-边界测试")
 
 
 def test_e07_create_overlapping_active_booking_returns_409():
@@ -224,6 +247,16 @@ def test_e09_invalid_duration_returns_422():
             "end_at": "2027-02-03T13:00",
         },
     )
+    unknown_employee = client.post(
+        "/bookings/create",
+        {
+            "title": "验收-时长测试",
+            "room": "1",
+            "employee": "9999",
+            "start_at": "2027-02-03T14:00",
+            "end_at": "2027-02-03T15:00",
+        },
+    )
     reversed_time = client.post(
         "/bookings/create",
         {
@@ -236,6 +269,7 @@ def test_e09_invalid_duration_returns_422():
     )
     assert too_long_title.status_code == 422
     assert unknown_room.status_code == 422
+    assert unknown_employee.status_code == 422
     assert reversed_time.status_code == 422
     assert db_one(
         "SELECT COUNT(*) FROM booking_booking WHERE title LIKE %s", ("验收-时长测试%",)
@@ -262,6 +296,7 @@ def test_e10_reports_month_page_structure():
     assert available.status_code == 200
     payload = json.loads(available.content.decode("utf-8"))
     assert payload["room_id"] == 1 and payload["available"] is True
+    assert {"room_id", "available", "conflict_booking_id", "start_at", "end_at"} <= set(payload)
     missing = _client().get("/api/rooms/availability", {"room_id": "1"})
     assert missing.status_code == 422
 
@@ -271,6 +306,10 @@ def test_e11_unknown_booking_returns_404():
     assert client.get("/bookings/999999").status_code == 404
     assert client.post("/bookings/999999/cancel").status_code == 404
     assert client.get("/bookings/create").status_code == 405
+    existing_id = db_one(
+        "SELECT id FROM booking_booking WHERE title = %s", ("预约-100",)
+    )[0]
+    assert client.get("/bookings/%d/cancel" % existing_id).status_code == 405
     canceled_id = db_one(
         "SELECT id FROM booking_booking WHERE status = 'canceled' ORDER BY id LIMIT 1"
     )[0]

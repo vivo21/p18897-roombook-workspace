@@ -1,4 +1,5 @@
 """Reversible enum data migration checks (5 cases)."""
+import hashlib
 import os
 import re
 from pathlib import Path
@@ -20,11 +21,12 @@ RUN_PREFIX = re.sub(
     "_",
     os.environ.get("ROOMBOOK_VERIFY_DB") or os.environ.get("ROOMBOOK_DB_NAME") or "roombook_verify",
 )
+RUN_TAG = hashlib.sha1(RUN_PREFIX.encode("utf-8")).hexdigest()[:8]
 
 
 def _migration_db(suffix):
     """Per-run database name so parallel verifier runs never collide."""
-    return ("%s_%s" % (RUN_PREFIX, suffix))[:60]
+    return "%s_%s_%s" % (RUN_PREFIX[:44], RUN_TAG, suffix)
 
 
 def _migrate(name, version):
