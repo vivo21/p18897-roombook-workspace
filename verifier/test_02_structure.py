@@ -6,16 +6,16 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 BOOKING = BASE_DIR / "booking"
 RAW_SQL_PATTERN = re.compile(
-    r"cursor\.execute|cursor\.executemany|\.raw\(|RawSQL|\.extra\(|connection\.cursor"
-    r"|from django\.db import connection|django\.db\.connection|psycopg\.connect"
+    r"cursor\.execute|cursor\.executemany|\.execute\s*\(|\.raw\(|RawSQL|\.extra\("
+    r"|\.cursor\s*\(|from django\.db import [^\n]*\bconnection|django\.db\.connection"
+    r"|psycopg\.connect"
 )
 BARE_STATUS_PATTERNS = [
-    r"\.status\s*==\s*[\"']",
-    r"\.status\s*!=\s*[\"']",
-    r"\bstatus\s*==\s*[\"']",
-    r"\bstatus\s*!=\s*[\"']",
-    r"\.status__in\s*=\s*[\[\(]\s*[\"']",
-    r"\bstatus\s+in\s+[\[\(]\s*[\"']",
+    r"\.status\s*(?:==|!=)\s*[\"']",
+    r"\bstatus\s*(?:==|!=)\s*[\"']",
+    r"\.status__in\s*=\s*[\[\(\{]\s*[\"']",
+    r"\.status\s+not\s+in\s+[\[\(\{]\s*[\"']",
+    r"\bstatus\s+(?:in|not\s+in)\s*[\[\(\{]\s*[\"']",
 ]
 
 

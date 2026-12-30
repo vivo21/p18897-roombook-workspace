@@ -60,6 +60,10 @@ def test_q03_monthly_report_is_one_grouped_aggregate():
     assert len(captured) == 1, "report used %d SQL queries" % len(captured)
     sql = captured.captured_queries[0]["sql"].upper()
     assert "GROUP BY" in sql and ("SUM(" in sql or "COUNT(" in sql), sql
+    for bad_month in ("0000-01", "0000-12", "9999-12", "2026-13", "2026-1"):
+        assert _client().get("/reports", {"month": bad_month}).status_code == 422, bad_month
+    for good_month in ("0001-01", "9999-11", "2027-02"):
+        assert _client().get("/reports", {"month": good_month}).status_code == 200, good_month
 
 
 def _floor_code_for_room(room_id):

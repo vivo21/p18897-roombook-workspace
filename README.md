@@ -13,7 +13,7 @@ SOURCES.md                 来源与授权、第三方依赖许可证
 requirements.txt           锁定依赖（Django 5.1.15 / psycopg 3.3.11 / pytest 9.2.0）
 LICENSE                    原创代码与题面授权
 manage.py                  Django 入口
-roombook/                  Django project（settings/urls/wsgi/asgi）
+roombook/                  Django project（settings/urls/wsgi）
 booking/                   Django app（基线：函数视图 + 原生 SQL + 字符串状态）
   models.py                Floor/Room/Employee/Booking（status 为 CharField，无 choices）
   views.py                 608 行函数视图（基线缺陷 D1–D8）

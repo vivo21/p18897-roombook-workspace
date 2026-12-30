@@ -1,5 +1,5 @@
 pytest-django 4.14.0
-License: MIT
+License: BSD-3-Clause
 Source: https://pypi.org/project/pytest-django/4.14.0/
 
 Ben Firshman <ben@firshman.co.uk> created the original version of pytest-django.

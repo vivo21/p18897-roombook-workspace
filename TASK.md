@@ -117,6 +117,7 @@ PYTHON=/path/to/.venv/Scripts/python bash verifier/run.sh
 
 - 占用率只统计 `status='active'` 的预约；`done`、`legacy_done`、`canceled` 都不计入预约数与占用分钟。
 - 月份边界按 Asia/Shanghai 的 `[月初 00:00, 次月初 00:00)`，依据 `start_at` 归月。
+- 可表示月份范围为 `0001-01` 至 `9999-11`（需要构造次月月初边界）；`0000-*` 与 `9999-12` 按非法月份返回 422。
 - 每个楼层显示 `预约数` 与 `占用分钟`（`end_at - start_at` 的分钟数，种子数据均为 30 的倍数）。
 - 按楼层汇总必须与独立 SQL（只算 active）逐楼层相等，且楼层之和等于页面总计（`data-total-bookings`、`data-total-minutes`）。
 - 取消一条 active 预约后，该楼层占用分钟应恰好减少该预约的时长。
